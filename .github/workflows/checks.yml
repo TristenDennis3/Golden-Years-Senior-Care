@@ -1,0 +1,145 @@
+# Site checks for every pull request to main.
+#
+# Actions are pinned to full commit SHAs; Dependabot proposes updates weekly.
+# Downloaded tools are pinned to a version and verified against a published checksum
+# before they run. Dependabot does not update these: change the version and the
+# checksum together, by hand, from the tool's official release page.
+
+name: Site checks
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+      # From gitleaks_8.30.1_checksums.txt on the official release
+      GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Download and verify gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  gitleaks.tar.gz" | sha256sum --check --strict
+          tar -xzf gitleaks.tar.gz gitleaks
+      - name: Scan the full git history
+        run: ./gitleaks git --redact --verbose --no-banner .
+
+  html:
+    name: HTML and CSS (Nu validator)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VNU_VERSION: 26.11.20
+      # npm registry integrity value for vnu-jar 26.11.20 (SHA-512; no SHA-256 is published for this tool)
+      VNU_SHA512: sI9L9VFiYEWl6YuFNDRQQHM8PjI3+T900tJTEXwjqsmMtfCqtbDI9mo+SC0RF4DTOJFrpEC0Vd5rYZgi/9Os4g==
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify the Nu validator
+        run: |
+          curl -sSfL -o vnu.tgz "https://registry.npmjs.org/vnu-jar/-/vnu-jar-${VNU_VERSION}.tgz"
+          actual="$(openssl dgst -sha512 -binary vnu.tgz | base64 -w0)"
+          if [ "${actual}" != "${VNU_SHA512}" ]; then
+            echo "vnu-jar checksum mismatch: ${actual}"
+            exit 1
+          fi
+          tar -xzf vnu.tgz package/build/dist/vnu.jar
+      - name: Validate every page
+        run: find site -name '*.html' -print0 | xargs -0 java -jar package/build/dist/vnu.jar --also-check-css
+      - name: Validate the stylesheet
+        run: java -jar package/build/dist/vnu.jar --css site/css/styles.css
+
+  links:
+    name: Internal links (lychee)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      LYCHEE_VERSION: 0.24.2
+      # From lychee-x86_64-unknown-linux-gnu.tar.gz.sha256 on the official release
+      LYCHEE_SHA256: 1f4e0ef7f6554a6ed33dd7ac144fb2e1bbed98598e7af973042fc5cd43951c9a
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download and verify lychee
+        run: |
+          curl -sSfL -o lychee.tar.gz "https://github.com/lycheeverse/lychee/releases/download/lychee-v${LYCHEE_VERSION}/lychee-x86_64-unknown-linux-gnu.tar.gz"
+          echo "${LYCHEE_SHA256}  lychee.tar.gz" | sha256sum --check --strict
+          mkdir lychee-bin
+          tar -xzf lychee.tar.gz -C lychee-bin
+          echo "LYCHEE=$(find lychee-bin -type f -name lychee | head -n 1)" >> "${GITHUB_ENV}"
+      - name: Check internal links and anchors (offline)
+        run: |
+          "${LYCHEE}" --offline --no-progress \
+            --include-fragments=anchor-only \
+            --index-files index.html \
+            --root-dir "${PWD}/site" \
+            'site/**/*.html'
+
+  headers:
+    name: Headers file (_headers)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check _headers the way Cloudflare Pages reads it
+        run: python3 tools/check_headers.py site/_headers
+
+  images:
+    name: Image metadata
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fail on EXIF, XMP, ICC, C2PA or text metadata
+        run: python3 tools/check_images.py site
+
+  inline:
+    name: Inline code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Fail on inline styles, scripts or event handlers
+        run: python3 tools/check_inline.py site
+
+  lighthouse:
+    name: Lighthouse
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Bundles @lhci/cli 0.15.1 and Lighthouse 12.6.1 in its committed node_modules,
+      # so the commit SHA pins every dependency. Reports stay on the runner.
+      - name: Accessibility 100, best practices and SEO 90+
+        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        with:
+          configPath: ./tools/lighthouserc.json
+          uploadArtifacts: false
+          temporaryPublicStorage: false

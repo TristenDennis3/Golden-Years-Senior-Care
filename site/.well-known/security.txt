@@ -1,0 +1,5 @@
+Contact: https://github.com/TristenDennis3/Golden-Years-Senior-Care/security/advisories/new
+Expires: 2027-11-01T00:00:00.000Z
+Preferred-Languages: en
+Canonical: https://www.goldenyearsseniorcarellc.com/.well-known/security.txt
+Policy: https://github.com/TristenDennis3/Golden-Years-Senior-Care/security/policy

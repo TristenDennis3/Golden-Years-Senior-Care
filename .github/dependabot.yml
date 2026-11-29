@@ -1,0 +1,8 @@
+# Weekly pull requests to update the SHA-pinned GitHub Actions in .github/workflows.
+# Tool downloads inside the workflow (gitleaks, lychee, vnu-jar) are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
