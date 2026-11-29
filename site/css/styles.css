@@ -82,7 +82,7 @@
   --color-hill: rgb(46 78 28 / 0.09); /* faint green tint for decorative shapes */
   --color-bg: var(--color-cream);
 
-  /* Roles: what each color is for. The dark theme redefines these. */
+  /* Roles: what each color is for */
   --color-heading: var(--color-green);
   --color-link: var(--color-green);
   --color-label: var(--color-green);
@@ -95,7 +95,9 @@
   --color-btn-text: var(--color-cream);
   --color-btn-hover: var(--color-green-deep);
   --color-btn-outline: var(--color-green);
-  color-scheme: light dark;
+
+  /* Always the light design: "only" also opts out of browser auto-dark features */
+  color-scheme: only light;
 
   /* Type */
   --font-serif: "Fraunces", Georgia, "Times New Roman", serif;
@@ -130,38 +132,6 @@
   --radius: 0.75rem;
   --radius-small: 0.375rem;
   --tap: 3rem;                  /* 48px minimum target */
-}
-
-/* Dark theme: deep green-charcoal page, cream text, gold accents.
-   Ratios on #131A11: text 14.5:1, muted 9.9:1, links 12.2:1, gold script 7.2:1. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #131A11;
-    --color-text: #EFE8D8;
-    --color-text-muted: #C9C1AE;
-    --color-rule: #36412F;
-    --color-hill: rgb(245 239 226 / 0.07);
-    --color-heading: var(--color-cream);
-    --color-link: #C8DDB4;
-    --color-label: #C8DDB4;
-    --color-script: var(--color-gold);
-    --color-icon: var(--color-gold);
-    --color-leaf: #9DBF84;
-    --color-swoosh: #C8DDB4;
-    --color-focus: var(--color-yellow);
-    --color-btn-bg: var(--color-cream);
-    --color-btn-text: var(--color-green);
-    --color-btn-hover: color-mix(in srgb, var(--color-cream) 86%, black);
-    --color-btn-outline: var(--color-cream);
-  }
-
-  /* The logo's dark lettering needs a light plate; darken blends its backdrop into the cream */
-  .site-header__logo {
-    isolation: isolate;
-    padding: var(--space-xs) var(--space-s);
-    border-radius: var(--radius-small);
-    background: var(--color-cream);
-  }
 }
 
 /* ---------- 3. Reset ---------- */
