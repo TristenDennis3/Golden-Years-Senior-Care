@@ -1,0 +1,9 @@
+# Store text files with LF line endings in the repository and in working copies.
+* text=auto eol=lf
+
+# Binary files: never convert line endings or show text diffs.
+*.webp binary
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
