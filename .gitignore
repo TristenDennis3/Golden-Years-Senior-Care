@@ -2,3 +2,5 @@ _source/
 .DS_Store
 Thumbs.db
 .env
+.check-output/
+__pycache__/
