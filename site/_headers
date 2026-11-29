@@ -1,0 +1,63 @@
+# Cloudflare Pages response headers for Golden Years Senior Care.
+# Each header has its own rule so its comment sits directly above it.
+# Rules apply in order; headers from every matching rule are combined.
+
+# ---------- Security headers (every page and file) ----------
+
+# HSTS: browsers use HTTPS only for this host for one year. includeSubDomains
+# covers subdomains of www only. No preload, so the owner's other subdomains
+# and email are never affected.
+/*
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+
+# CSP: the site may load styles, images and fonts from itself only. No scripts,
+# no third parties, no forms, no framing, and no <base> tag. Old http:// links
+# are upgraded to https://.
+/*
+  Content-Security-Policy: default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests
+
+# Browsers must use the declared file type and never guess, which stops a
+# file being run as something it is not.
+/*
+  X-Content-Type-Options: nosniff
+
+# No other site may show these pages inside a frame (clickjacking protection
+# for older browsers; the CSP's frame-ancestors does the same for new ones).
+/*
+  X-Frame-Options: DENY
+
+# Links to other sites share only the domain name, never the full page address.
+/*
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Turns off the camera, microphone, location and payment features, which the
+# site never uses.
+/*
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+
+# Keeps these pages in their own browsing group, so a page opened from another
+# site cannot reach back into this one.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+
+# ---------- Caching ----------
+
+# Font files rarely change, so browsers keep them for a year. If a font is ever
+# replaced, give the new file a new name.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Photos are kept for one week. Their names do not change when a photo is
+# replaced, so a short cache lets updates reach visitors quickly.
+/images/*
+  Cache-Control: public, max-age=604800
+
+# ---------- Search engines ----------
+
+# Keep the pages.dev addresses (production and preview builds) out of search
+# results so only the www domain is indexed.
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
