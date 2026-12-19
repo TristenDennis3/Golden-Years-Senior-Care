@@ -138,7 +138,7 @@ jobs:
       # Bundles @lhci/cli 0.15.1 and Lighthouse 12.6.1 in its committed node_modules,
       # so the commit SHA pins every dependency. Reports stay on the runner.
       - name: Accessibility 100, best practices and SEO 90+
-        uses: treosh/lighthouse-ci-action@3e7e23fb74242897f95c0ba9cabad3d0227b9b18 # 12.6.2
+        uses: treosh/lighthouse-ci-action@f7e634c1119b73c70851271c2182a2be93d762a1 # 13.8.0
         with:
           configPath: ./tools/lighthouserc.json
           uploadArtifacts: false
